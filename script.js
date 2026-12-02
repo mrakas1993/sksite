@@ -10,20 +10,22 @@
   menu.addEventListener('close', () => { document.body.classList.remove('locked'); menuButton.setAttribute('aria-expanded','false'); });
   $$('#menu-dialog nav a').forEach(a => a.addEventListener('click', () => menu.close()));
 
-  $$('.hero-choice').forEach(button => button.addEventListener('click', () => {
-    const selected = Number(button.dataset.scene);
-    $$('.hero-choice').forEach((b,i) => { b.classList.toggle('active',i===selected); b.setAttribute('aria-pressed',String(i===selected)); });
-    $$('.hero-scene').forEach((image,i) => image.classList.toggle('active',i===selected));
-    $('.hero-counter').textContent = '0'+(selected+1)+' — 03';
-  }));
-
   const cards = $$('.project-card');
-  $$('.project-filters button').forEach(button => button.addEventListener('click', () => {
-    const filter=button.dataset.filter;
-    $$('.project-filters button').forEach(b => {b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));});
-    cards.forEach(card => {card.hidden=filter!=='all'&&card.dataset.category!==filter;});
-    $('#project-status').textContent=filter==='all'?'Показаны все направления':'Работ в подборке: '+cards.filter(card=>!card.hidden).length;
-  }));
+  const more = $('.more');
+  more.addEventListener('click', () => {
+    const expand = more.getAttribute('aria-expanded') === 'false';
+    cards.slice(4).forEach(card => { card.hidden = !expand; });
+    more.setAttribute('aria-expanded', String(expand));
+    more.textContent = expand ? 'Свернуть подборки' : 'Ещё 3 подборки фотографий';
+    if (expand) cards[4].focus({preventScroll:true});
+  });
+  const request = $('#request');
+  $$('a[href="#contact"]').forEach(link => link.addEventListener('click', () => {request.open = true;}));
+  if (location.hash === '#contact') request.open = true;
+  $('#show-cottage').addEventListener('click', event => {
+    event.preventDefault();
+    cards[0].click();
+  });
 
   const subjects = $$('#subject option').map(o=>o.textContent);
   const selectSubject = value => { if(subjects.includes(value))$('#subject').value=value; };
@@ -32,6 +34,7 @@
 
 
   const projects = {
+    house:{title:'Реконструкция коттеджа',category:'Частное домостроение',subject:'Частное домостроение',description:'Демонтаж существующей кровли, строительство третьего этажа и устройство новой кровли. В галерее — кладка стен и фронтонов, кровельные работы и внешний вид коттеджа.',images:[['house','Фасад коттеджа после надстройки третьего этажа'],['house-open','Кладка стен нового этажа после демонтажа кровли'],['house-walls','Возведение фронтона третьего этажа'],['house-roof-detail','Новая кровля: примыкание к дымоходу и ендова'],['house-roof','Новая кровля коттеджа с мансардными окнами'],['house-entrance','Внешний вид коттеджа со стороны входа']]},
     facade:{title:'Вентилируемые фасады',category:'Фасадные работы',subject:'Фасады и остекление',description:'В подборке — фасады зданий на разных объектах: монтаж подсистемы, утеплителя и облицовки. Фотографии показывают рабочие этапы и внешний облик.',images:[['tower','Высотное здание с вентилируемым фасадом'],['facade-detail','Детали фасада в солнечном свете'],['facade','Монтаж фасадной подсистемы и утеплителя']]},
     interior:{title:'Внутренняя отделка квартиры',category:'Ремонт помещений',subject:'Ремонт и реконструкция',description:'От внутренних работ до готового жилого пространства. Фотографии из подборки по внутренней отделке квартиры.',images:[['interior','Светлая спальня с большим окном'],['interior-before','Помещение квартиры на этапе отделки']]},
     structure:{title:'Распорная система котлована',category:'Конструкции и основания',subject:'Котлованы и основания',description:'Монтаж металлической распорной системы. На фотографиях — конструкции и работы в котловане.',images:[['steel','Работы по монтажу распорной системы'],['pit','Металлическая система распорок котлована']]},
@@ -39,11 +42,27 @@
     pavilion:{title:'Конструкции зон отдыха',category:'Металлоконструкции',subject:'Металлоконструкции',description:'Металлические каркасы для общественных пространств и зон отдыха. В подборке представлены разные решения и рабочие этапы.',images:[['pavilion','Павильон с металлическим каркасом'],['terrace','Деревянная терраса и металлические конструкции']]},
     public:{title:'Общественные помещения',category:'Ремонт и переоборудование',subject:'Ремонт и реконструкция',description:'В подборке — капитальный ремонт спортивного зала и переоборудование здания под МФЦ. У каждого пространства — своё назначение и задачи.',images:[['hall','Спортивный зал после ремонта'],['mfc','Помещение многофункционального центра']]}
   };
+  const sequence = $('.sequence');
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      sequence.classList.add('sequence-traced');
+      observer.disconnect();
+    }, { threshold: 0.25 });
+    observer.observe(sequence);
+  }
+
   const dialog=$('#project-dialog');
+  const galleryImage = $('#dialog-image');
+  galleryImage.addEventListener('load', () => {
+    if (dialog.open) galleryImage.classList.add('photo-ready');
+  });
   let project=null,photo=0,opener=null;
   const renderPhoto=()=>{
     const [src,alt]=project.images[photo];
-    $('#dialog-image').src='assets/'+src+'.webp';$('#dialog-image').alt=alt;
+    galleryImage.classList.remove('photo-ready');
+    galleryImage.alt = alt;
+    galleryImage.src = 'assets/' + src + '.webp';
     $('#photo-count').textContent=String(photo+1).padStart(2,'0')+' / '+String(project.images.length).padStart(2,'0');
     $('#previous-photo').disabled=project.images.length<2;$('#next-photo').disabled=project.images.length<2;
   };

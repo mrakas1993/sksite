@@ -40,9 +40,10 @@ form.addEventListener('submit', async event => {
     'Согласие': form.elements.consent.value,
     _subject: 'Новая заявка — СК ТопТрансБизнес',
     _template: 'table',
-    _url: form.elements._url.value,
+
     _honey: ''
   };
+  if (/^https?:$/.test(location.protocol)) payload._url = location.origin + location.pathname;
   if (email.value.trim()) payload.email = email.value.trim();
   sending = true;
   button.disabled = true;
